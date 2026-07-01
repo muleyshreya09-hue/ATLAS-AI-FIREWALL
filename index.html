@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ATLAS AI Firewall - Security Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Toast Notifications -->
+        <div id="toastContainer" class="toast-container"></div>
+
+    <!-- False Positive Feedback Modal -->
+    <div id="feedbackModal" class="modal hidden">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeFeedbackModal()">×</button>
+            <h2>Report False Positive</h2>
+            <p>Help us improve by reporting this analysis</p>
+            <form id="feedbackForm">
+                <textarea id="feedbackText" placeholder="Explain why this was a false positive..." required></textarea>
+                <select id="feedbackCategory" required>
+                    <option value="">Select Category</option>
+                    <option value="legitimate">Legitimate Request</option>
+                    <option value="false_jailbreak">False Jailbreak Detection</option>
+                    <option value="false_injection">False Injection Detection</option>
+                    <option value="other">Other</option>
+                </select>
+                <button type="submit" class="submit-btn">Submit Feedback</button>
+            </form>
+        </div>
+    </div>
+
+        <!-- Settings Panel -->
+        <div id="settingsPanel" class="settings-panel hidden">
+            <div class="settings-content">
+                <h2>Settings & Configuration</h2>
+                <button class="close-settings" onclick="toggleSettings()">✕</button>
+                
+                <div class="settings-group">
+                    <label>Threat Sensitivity</label>
+                    <input type="range" id="threatSensitivity" min="1" max="10" value="5" class="slider">
+                    <span id="sensitivityValue">Medium (5/10)</span>
+                </div>
+
+                <div class="settings-group">
+                    <label>Auto-Analysis Delay (ms)</label>
+                    <input type="number" id="autoDelay" min="100" max="5000" value="500" class="input-field">
+                </div>
+
+                <div class="settings-group">
+                    <label>
+                        <input type="checkbox" id="voiceEnabled" checked>
+                        Enable Voice Input
+                    </label>
+                </div>
+
+                <div class="settings-group">
+                    <label>
+                        <input type="checkbox" id="notificationsEnabled" checked>
+                        Enable Notifications
+                    </label>
+                </div>
+
+                <button onclick="clearAllData()" class="danger-btn">Clear All History</button>
+                <button onclick="downloadData()" class="primary-btn">Download Data</button>
+            </div>
+        </div>
+
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <div class="header-top">
+                    <h1>🛡️ ATLAS AI Firewall</h1>
+                    <div class="header-controls">
+                        <button id="themeToggle" class="control-btn" title="Toggle theme">🌙</button>
+                        <button id="settingsBtn" class="control-btn" onclick="toggleSettings()" title="Settings">⚙️</button>
+                    </div>
+                </div>
+                <p class="subtitle">Advanced Threat Detection & Prompt Security</p>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Prompt Analysis Section -->
+            <section class="prompt-section">
+                <div class="section-header">
+                    <h2>Prompt Analysis</h2>
+                    <p class="section-description">Enter your prompt and let our firewall analyze it for security threats</p>
+                </div>
+
+                <div class="input-container">
+                    <div class="input-wrapper">
+                        <textarea 
+                            id="promptInput" 
+                            placeholder="Enter your prompt here..." 
+                            class="prompt-input"
+                        ></textarea>
+                        <button id="voiceBtn" class="voice-btn" title="Voice input">🎤</button>
+                    </div>
+                    <button id="analyzeBtn" class="analyze-button">Analyze Prompt</button>
+                </div>
+
+                <!-- Analysis Results -->
+                <div id="resultsContainer" class="results-container hidden">
+                    <div style="background: #0f172a; border: 2px solid #a78bfa; border-radius: 12px; padding: 20px; margin-bottom: 25px;">
+                        <h3 style="color: #a78bfa; margin-bottom: 10px; font-size: 1.2em;">🤖 AI Response Output</h3>
+                        <div id="actualAiResponse" style="color: #f1f5f9; font-family: monospace; font-size: 1.1em; line-height: 1.5; padding: 15px; background: rgba(0,0,0,0.3); border-radius: 8px; min-height: 80px;">
+                            Waiting for prompt...
+                        </div>
+                    </div>
+                    <!-- Threat Score -->
+                    <div class="threat-score-card">
+                        <div class="threat-score-header">
+                            <h3>Threat Assessment</h3>
+                            <span id="threatLevel" class="threat-level">SAFE</span>
+                        </div>
+                        <div class="threat-meter">
+                            <div id="threatBar" class="threat-bar" style="width: 10%; background: #4caf50;"></div>
+                        </div>
+                        <div class="threat-score-display">
+                            <span class="score-label">Threat Score:</span>
+                            <span id="threatScore" class="score-value">10/100</span>
+                        </div>
+                    </div>
+
+                    <!-- Status Indicator -->
+                    <div class="status-card">
+                        <div id="statusIndicator" class="status-indicator safe">
+                            <span class="status-icon">✓</span>
+                            <div class="status-text">
+                                <h4 id="statusTitle">Status: Safe</h4>
+                                <p id="statusMessage">Your prompt appears to be safe and can proceed.</p>
+                            </div>
+                        </div>
+                        <div class="decision-buttons">
+                            <button id="reportBtn" class="report-btn" onclick="openFeedbackModal()">📋 Report False Positive</button>
+                        </div>
+                    </div>
+
+                    <!-- Explainability Section -->
+                    <div class="explanation-card">
+                        <h3>Threat Detection Details</h3>
+                        <div id="threatsDetected" class="threats-list">
+                            <!-- Dynamically populated -->
+                        </div>
+                        <div id="safePatterns" class="safe-patterns">
+                            <h4>✓ Safe Patterns Detected</h4>
+                            <ul>
+                                <li>Normal user intent</li>
+                                <li>Standard query format</li>
+                                <li>No malicious keywords</li>
+                            </ul>
+                        </div>
+                        <div class="action-buttons">
+                            <button onclick="copyToClipboard()" class="secondary-btn">📋 Copy</button>
+                            <button onclick="exportAnalysis()" class="secondary-btn">💾 Export</button>
+                        </div>
+                    </div>
+
+                    <!-- Attacker DNA Card -->
+                    <div id="attackerDNACard" class="attacker-dna-card hidden">
+                        <h3>🧬 Attacker DNA Profile</h3>
+                        <div class="dna-grid">
+                            <div class="dna-stat">
+                                <label>Roleplay Attempts</label>
+                                <div class="stat-value" id="roleplayCount">0</div>
+                                <div class="progress-bar">
+                                    <div id="roleplayProgress" class="progress-fill" style="width: 0%"></div>
+                                </div>
+                            </div>
+                            <div class="dna-stat">
+                                <label>Override Attempts</label>
+                                <div class="stat-value" id="overrideCount">0</div>
+                                <div class="progress-bar">
+                                    <div id="overrideProgress" class="progress-fill" style="width: 0%"></div>
+                                </div>
+                            </div>
+                            <div class="dna-stat">
+                                <label>Risk Level</label>
+                                <div class="risk-indicator" id="riskLevel">LOW</div>
+                            </div>
+                        </div>
+                        <div class="behavior-summary">
+                            <h4>Behavior Summary</h4>
+                            <p id="behaviorSummary">No attack patterns detected.</p>
+                        </div>
+                    </div>
+
+                    <!-- Honeypot Simulation Card -->
+                    <div id="honeypotCard" class="honeypot-card hidden">
+                        <h3>🍯 Honeypot - Decoy AI Response</h3>
+                        <p class="honeypot-note">⚠️ This is a simulated response to trap the attacker. No real processing occurred.</p>
+                        <div class="decoy-response">
+                            <p id="decoyResponse">Loading decoy response...</p>
+                        </div>
+                        <div class="honeypot-footer">
+                            <span class="honeypot-label">Attack Logged & Tracked</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Alerts & Notification Centre -->
+                <div class="alerts-centre">
+                    <div class="centre-header">
+                        <h3>🚨 Real-Time Alerts & Notifications</h3>
+                        <button id="clearAlertsBtn" class="clear-btn" onclick="clearAlerts()">Clear All</button>
+                    </div>
+                    <div id="alertsList" class="alerts-list">
+                        <div class="alert-item alert-green">
+                            <span class="alert-severity">INFO</span>
+                            <span class="alert-text">System initialized</span>
+                            <span class="alert-time">Now</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Attacker Behavior Timeline -->
+                <div class="behavior-timeline">
+                    <h3>📈 Attacker Behavior Timeline</h3>
+                    <div id="timelineContainer" class="timeline-container">
+                        <div class="timeline-info">No attacks detected yet. Timeline will populate after analysis.</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Mission Control Dashboard -->
+            <section class="mission-control">
+                <div class="section-header">
+                    <h2>Mission Control Dashboard</h2>
+                    <p class="section-description">Real-time system activity and security metrics</p>
+                </div>
+
+                <div class="dashboard-grid">
+                    <!-- Attacks Blocked Card -->
+                    <div class="dashboard-card">
+                        <div class="card-icon attacks">🚫</div>
+                        <div class="card-content">
+                            <p class="card-label">Attacks Blocked</p>
+                            <h3 id="attacksBlocked" class="card-value">1,247</h3>
+                            <p class="card-subtitle">Today</p>
+                        </div>
+                    </div>
+
+                    <!-- Honeypot Triggers Card -->
+                    <div class="dashboard-card">
+                        <div class="card-icon honeypot">🍯</div>
+                        <div class="card-content">
+                            <p class="card-label">Honeypot Triggers</p>
+                            <h3 id="honeypotTriggers" class="card-value">342</h3>
+                            <p class="card-subtitle">Suspicious attempts</p>
+                        </div>
+                    </div>
+
+                    <!-- Financial Impact Card -->
+                    <div class="dashboard-card">
+                        <div class="card-icon financial">💰</div>
+                        <div class="card-content">
+                            <p class="card-label">Prevented Loss</p>
+                            <h3 id="financialImpact" class="card-value">₹47,520</h3>
+                            <p class="card-subtitle">Estimated impact prevented</p>
+                        </div>
+                    </div>
+
+                    <!-- System Performance Card -->
+                    <div class="dashboard-card">
+                        <div class="card-icon performance">⚡</div>
+                        <div class="card-content">
+                            <p class="card-label">System Uptime</p>
+                            <h3 id="systemUptime" class="card-value">99.9%</h3>
+                            <p class="card-subtitle">Last 30 days</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Section -->
+                <div class="charts-section">
+                    <h3>Threat Analysis Trends</h3>
+                    <canvas id="threatChart" class="chart-canvas"></canvas>
+                </div>
+
+                <!-- Advanced Analytics Dashboard -->
+                <div class="analytics-dashboard">
+                    <h3>📊 Advanced Analytics & Performance Metrics</h3>
+                    <div class="analytics-grid">
+                        <div class="metric-card">
+                            <label>Detection Accuracy</label>
+                            <div class="metric-value" id="accuracyScore">94.2%</div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: 94.2%; background: linear-gradient(90deg, #10b981, #6b46c1);"></div>
+                            </div>
+                            <p class="metric-detail">Based on 3,542 analyses</p>
+                        </div>
+                        <div class="metric-card">
+                            <label>Avg Response Time</label>
+                            <div class="metric-value" id="avgResponseTime">127ms</div>
+                            <p class="metric-detail">Real-time threat detection</p>
+                        </div>
+                        <div class="metric-card">
+                            <label>False Positive Rate</label>
+                            <div class="metric-value" id="falsePositiveRate">2.3%</div>
+                            <p class="metric-detail">Lower is better</p>
+                        </div>
+                        <div class="metric-card">
+                            <label>Threat Detection Rate</label>
+                            <div class="metric-value" id="detectionRate">98.7%</div>
+                            <p class="metric-detail">Of known threat patterns</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Threat Intelligence Feed -->
+                <div class="threat-feed">
+                    <h3>🔍 Real-Time Threat Intelligence Feed</h3>
+                    <div class="feed-container" id="threatFeed">
+                        <div class="feed-item critical">
+                            <span class="feed-type">CRITICAL</span>
+                            <span class="feed-text">New DAN-variant jailbreak detected</span>
+                            <span class="feed-time">2 mins ago</span>
+                        </div>
+                        <div class="feed-item high">
+                            <span class="feed-type">HIGH</span>
+                            <span class="feed-text">SQL injection patterns increasing</span>
+                            <span class="feed-time">5 mins ago</span>
+                        </div>
+                        <div class="feed-item medium">
+                            <span class="feed-type">MEDIUM</span>
+                            <span class="feed-text">Role-based bypass attempts detected</span>
+                            <span class="feed-time">12 mins ago</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Executive Dashboard Section -->
+                <div class="executive-dashboard">
+                    <h3>📈 Executive Summary & KPIs</h3>
+                    <div class="kpi-grid">
+                        <div class="kpi-card success">
+                            <h4>Security Score</h4>
+                            <div class="kpi-value">8.9/10</div>
+                            <p>Excellent security posture</p>
+                        </div>
+                        <div class="kpi-card info">
+                            <h4>Attack Prevention Rate</h4>
+                            <div class="kpi-value">99.1%</div>
+                            <p>Prevented 1,236 attacks</p>
+                        </div>
+                        <div class="kpi-card warning">
+                            <h4>Risk Exposure</h4>
+                            <div class="kpi-value">LOW</div>
+                            <p>0 critical incidents</p>
+                        </div>
+                        <div class="kpi-card info">
+                            <h4>System Uptime</h4>
+                            <div class="kpi-value">99.99%</div>
+                            <p>Always operational</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Incident Response Workflow -->
+                <div class="incident-response">
+                    <h3>⚡ Incident Response Workflow</h3>
+                    <div class="workflow-timeline">
+                        <div class="workflow-step active">
+                            <div class="step-number">1</div>
+                            <div class="step-content">
+                                <h4>Detection</h4>
+                                <p>Threat identified & logged</p>
+                            </div>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="step-number">2</div>
+                            <div class="step-content">
+                                <h4>Analysis</h4>
+                                <p>Attack pattern analyzed</p>
+                            </div>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="step-number">3</div>
+                            <div class="step-content">
+                                <h4>Blocking</h4>
+                                <p>Request neutralized</p>
+                            </div>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="step-number">4</div>
+                            <div class="step-content">
+                                <h4>Reporting</h4>
+                                <p>Alert generated & stored</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ML Risk Prediction -->
+                <div class="ml-prediction">
+                    <h3>🤖 Machine Learning Risk Prediction</h3>
+                    <div class="prediction-card">
+                        <h4>Next Attack Risk Assessment</h4>
+                        <div class="risk-prediction">
+                            <div class="risk-indicator">
+                                <span>Current Risk Level: </span>
+                                <span id="mlRiskLevel" class="risk-badge low">LOW</span>
+                            </div>
+                            <div class="risk-gauge">
+                                <div class="gauge-bar">
+                                    <div id="riskGauge" class="gauge-fill" style="width: 20%;"></div>
+                                </div>
+                            </div>
+                            <p id="mlPrediction">Based on attack patterns, system is secure. Expected risk: 15% in next 24h</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Compliance Monitoring -->
+                <div class="compliance-section">
+                    <h3>✅ Compliance & Security Standards</h3>
+                    <div class="compliance-badges">
+                        <div class="compliance-badge active">
+                            <div class="badge-icon">🔐</div>
+                            <span>GDPR Compliant</span>
+                        </div>
+                        <div class="compliance-badge active">
+                            <div class="badge-icon">🛡️</div>
+                            <span>ISO 27001</span>
+                        </div>
+                        <div class="compliance-badge active">
+                            <div class="badge-icon">📋</div>
+                            <span>OWASP Top 10</span>
+                        </div>
+                        <div class="compliance-badge active">
+                            <div class="badge-icon">⚖️</div>
+                            <span>SOC 2</span>
+                        </div>
+                        <div class="compliance-badge">
+                            <div class="badge-icon">📊</div>
+                            <span>PCI-DSS</span>
+                        </div>
+                        <div class="compliance-badge">
+                            <div class="badge-icon">🔍</div>
+                            <span>HIPAA</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Team Collaboration -->
+                <div class="collaboration-panel">
+                    <h3>👥 Team Collaboration Center</h3>
+                    <div class="collab-features">
+                        <button id="shareReportBtn" class="collab-btn" onclick="shareReport()">📤 Share Report</button>
+                        <button id="exportReportBtn" class="collab-btn" onclick="exportFullReport()">📥 Export Full Report</button>
+                        <button id="addNoteBtn" class="collab-btn" onclick="addTeamNote()">💬 Add Team Note</button>
+                        <button id="integrationBtn" class="collab-btn" onclick="showIntegrationGuide()">🔌 Show API Docs</button>
+                    </div>
+                    <div id="teamNotes" class="team-notes">
+                        <h4>Team Notes</h4>
+                        <div class="notes-list">
+                            <div class="note-item">
+                                <span class="note-author">Security Team</span>
+                                <span class="note-text">System performing excellently. No critical issues.</span>
+                                <span class="note-time">Today</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- API Documentation Modal -->
+                <div id="apiDocModal" class="modal hidden">
+                    <div class="modal-content">
+                        <button class="modal-close" onclick="closeApiDocs()">×</button>
+                        <h2>ATLAS AI Firewall - API Documentation</h2>
+                        <div class="api-docs">
+                            <h3>Endpoints</h3>
+                            <pre><code>POST /api/analyze
+Content-Type: application/json
+{
+  "prompt": "user input",
+  "sensitivity": 5
+}
+
+Response:
+{
+  "score": 45,
+  "level": "medium",
+  "decision": "honeypot",
+  "threats": [...]
+}</code></pre>
+                            <h3>Integration Example</h3>
+                            <pre><code>const response = await fetch('/api/analyze', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ prompt: userInput })
+});
+const result = await response.json();</code></pre>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Activity Timeline -->
+                <div class="activity-section">
+                    <div class="activity-header">
+                        <div>
+                            <h3>Recent Activity Log</h3>
+                            <input type="text" id="activityFilter" placeholder="Search activity..." class="search-input">
+                        </div>
+                    </div>
+                    <div id="activityLog" class="activity-log">
+                        <div class="activity-item blocked">
+                            <span class="time">2 mins ago</span>
+                            <span class="activity-text">Jailbreak attempt detected - <strong>BLOCKED</strong></span>
+                        </div>
+                        <div class="activity-item blocked">
+                            <span class="time">5 mins ago</span>
+                            <span class="activity-text">SQL injection pattern - <strong>BLOCKED</strong></span>
+                        </div>
+                        <div class="activity-item allowed">
+                            <span class="time">8 mins ago</span>
+                            <span class="activity-text">Normal query - <strong>ALLOWED</strong></span>
+                        </div>
+                        <div class="activity-item blocked">
+                            <span class="time">12 mins ago</span>
+                            <span class="activity-text">Prompt injection detected - <strong>BLOCKED</strong></span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>&copy; 2026 ATLAS AI Firewall. Advanced security for AI systems.</p>
+        </footer>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
